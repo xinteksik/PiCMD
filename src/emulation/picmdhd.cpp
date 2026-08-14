@@ -409,6 +409,7 @@ void PiCMDHD::SetWPButton(bool pressed)
 	if (buttonWP != pressed)
 	{
 		buttonWP = pressed;
+		if (pressed) fppsLastButton = FPPS_SLOT_ONES;
 		UpdateButtonInputs();
 	}
 }
@@ -418,6 +419,7 @@ void PiCMDHD::SetSwap8Button(bool pressed)
 	if (buttonSwap8 != pressed)
 	{
 		buttonSwap8 = pressed;
+		if (pressed) fppsLastButton = FPPS_SLOT_HUNDREDS;
 		UpdateButtonInputs();
 	}
 }
@@ -427,7 +429,48 @@ void PiCMDHD::SetSwap9Button(bool pressed)
 	if (buttonSwap9 != pressed)
 	{
 		buttonSwap9 = pressed;
+		if (pressed) fppsLastButton = FPPS_SLOT_TENS;
 		UpdateButtonInputs();
+	}
+}
+
+// Decodes the four FPPS lamps (see IsXxxLEDOn()) into the 0-9 digit they
+// represent, or -1 if the lamp combination isn't one the chart uses.
+static int FPPSDecodeDigit(u8 leds)
+{
+	bool wp = (leds & 0x80) == 0;
+	bool sw9 = (leds & 0x08) == 0;
+	bool sw8 = (leds & 0x04) == 0;
+	bool geos = (leds & 0x40) == 0;
+	int digit = (wp ? 1 : 0) + (sw9 ? 2 : 0) + (sw8 ? 4 : 0) + (geos ? 8 : 0);
+	return (digit <= 9) ? digit : -1;
+}
+
+void PiCMDHD::FPPSNoteLEDsWritten(u8 oldLEDs, u8 newLEDs)
+{
+	// ACTIVITY lamp toggling is how we recognise FPPS mode (see
+	// IsFPPSActive()); count toggles that land close enough together to be
+	// part of one blink cadence, reset the run otherwise.
+	if ((oldLEDs ^ newLEDs) & 0x01)
+	{
+		u32 now = read32(ARM_SYSTIMER_CLO);
+		actToggleCount = (now - actLastToggleMicros < ACT_BLINK_GAP_US) ? (actToggleCount + 1) : 1;
+		actLastToggleMicros = now;
+	}
+
+	if (fppsLastButton != FPPS_SLOT_NONE && IsFPPSActive())
+	{
+		int digit = FPPSDecodeDigit(newLEDs);
+		if (digit >= 0)
+		{
+			switch (fppsLastButton)
+			{
+			case FPPS_SLOT_ONES: fppsOnes = (u8)digit; break;
+			case FPPS_SLOT_TENS: fppsTens = (u8)digit; break;
+			case FPPS_SLOT_HUNDREDS: fppsHundreds = (u8)digit; break;
+			default: break;
+			}
+		}
 	}
 }
 
@@ -823,6 +866,7 @@ void PiCMDHD::Write(u16 address, u8 value)
 		case 0xf: // 0x8fxx U20
 			// Although page 0x8F is RAM, all writes also go to U20.
 			// The OS often reads from 0x8f00 to get past values to OR/AND them.
+			FPPSNoteLEDsWritten(LEDs, value);
 			LEDs = value;
 			ram[(address & 255) | 0x8f00] = value;
 			break;

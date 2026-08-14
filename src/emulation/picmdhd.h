@@ -36,6 +36,7 @@
 #include "i8255a.h"
 #include "rtc72421.h"
 #include "scsi.h"
+#include "rpihardware.h"
 
 class PiCMDHD
 {
@@ -123,6 +124,24 @@ public:
 	bool IsWriteProtectLEDOn() const { return (LEDs & 0x80) == 0; }
 	// bit 5 of the latch is not an indicator; it write enables RAM above $8000.
 
+	// FPPS (Front Panel Partition Selection) number, reconstructed purely for
+	// display - the real hardware has no such composed value, it only ever
+	// flashes one 0-9 digit at a time on the four lamps above. We rebuild
+	// hundreds/tens/ones by remembering which button was pressed most
+	// recently (WP -> ones, SWAP 9 -> tens, SWAP 8 -> hundreds, all 0-9
+	// except hundreds which HDOS limits to 0-2), since that is what tells the
+	// real panel - and so us - which digit position the next lamp pattern is
+	// for. Not upstream/VICE behaviour, just a Pi-CMD display convenience.
+	unsigned GetFPPSNumber() const { return fppsHundreds * 100 + fppsTens * 10 + fppsOnes; }
+	// FPPS mode has no dedicated status bit; the real panel signals it by
+	// blinking the ACTIVITY lamp, which is otherwise steady during normal
+	// drive operation, so that is what we key off of.
+	bool IsFPPSActive() const
+	{
+		if (actToggleCount < 3) return false;
+		return (read32(ARM_SYSTIMER_CLO) - actLastToggleMicros) < ACT_BLINK_GAP_US;
+	}
+
 	// Rough head position for the display, 0-199 like VICE's track indicator.
 	unsigned GetHeadPosition() const { return headPosition; }
 
@@ -165,6 +184,7 @@ private:
 
 	void FindBaseLBA();
 	void UpdateButtonInputs();
+	void FPPSNoteLEDsWritten(u8 oldLEDs, u8 newLEDs);
 
 	ScsiImage disk[SCSI_MAX_DISKS];
 
@@ -186,6 +206,14 @@ private:
 	u32 virtualButtonCountdown;
 	u8 virtualButtonMask;	// bits to force low in i8255a_i[1]
 	FrontPanelMode panelMode;
+
+	// FPPS number decode state, see GetFPPSNumber()/IsFPPSActive() above.
+	enum FPPSSlot { FPPS_SLOT_NONE, FPPS_SLOT_ONES, FPPS_SLOT_TENS, FPPS_SLOT_HUNDREDS };
+	FPPSSlot fppsLastButton = FPPS_SLOT_NONE;
+	u8 fppsOnes = 0, fppsTens = 0, fppsHundreds = 0;
+	static const u32 ACT_BLINK_GAP_US = 700000;	// max gap between toggles to still count as blinking
+	u32 actLastToggleMicros = 0;
+	unsigned actToggleCount = 0;
 };
 
 extern u8 read65C02CMDHD(u16 address);

@@ -338,6 +338,12 @@ void UpdateLCD(const char* track, unsigned temperature)
 		{
 			snprintf(tempBuffer, tempBufferSize, "SCANNING %2d%%", piCMDHD.ScanPercent());
 		}
+		else if (piCMDHD.IsFPPSActive())
+		{
+			// Front Panel Partition Selection in progress - show the number
+			// being built up on the panel buttons instead of the track.
+			snprintf(tempBuffer, tempBufferSize, "PARTITION %03u", piCMDHD.GetFPPSNumber());
+		}
 		else if (piCMDHD.IsBootRomAnswering())
 		{
 			// Device 30: the boot ROM has the bus rather than HDOS. Which of
@@ -499,6 +505,8 @@ void UpdateScreen()
 
 	u32 oldTrack = 0;
 	u8 oldLamps = 0xff;
+	bool oldFPPSActive = false;
+	unsigned oldFPPSNumber = 0xffffffff;
 	u32 textColour = COLOUR_BLACK;
 	u32 bgColour = COLOUR_WHITE;
 	u32 oldTemperature = 0;
@@ -582,6 +590,22 @@ void UpdateScreen()
 					piCMDHD.IsWriteProtectLEDOn() ? "WP" : "  ",
 					piCMDHD.IsGeosLEDOn() ? "GEOS" : "    ");
 				screen.PrintText(false, 0, y - screen.GetFontHeight(), tempBuffer, textColour, bgColour);
+			}
+
+			// The composed FPPS (Front Panel Partition Selection) partition
+			// number, decoded from the lamps above - see GetFPPSNumber().
+			bool fppsActive = piCMDHD.IsFPPSActive();
+			unsigned fppsNumber = piCMDHD.GetFPPSNumber();
+			if (fppsActive != oldFPPSActive || (fppsActive && fppsNumber != oldFPPSNumber))
+			{
+				oldFPPSActive = fppsActive;
+				oldFPPSNumber = fppsNumber;
+				if (fppsActive)
+					snprintf(tempBuffer, tempBufferSize, "PARTITION %03u", fppsNumber);
+				else
+					snprintf(tempBuffer, tempBufferSize, "             ");
+				screen.PrintText(false, 0, y - 2 * screen.GetFontHeight(), tempBuffer, textColour, bgColour);
+				refreshLCDStatusDisplay = true;	// also update the physical LCD's track row, see UpdateLCD()
 			}
 		}
 
