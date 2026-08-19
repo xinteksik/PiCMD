@@ -157,11 +157,13 @@ Options::Options(void)
 	, CMDHDButtonWP(3)
 	, CMDHDButtonReset(4)
 	, CMDHDButtonExit(5)
+	, UTCOffsetMinutes(0)
 {
 	autoMountImageName[0] = 0;
 	strcpy(ROMFontName, "chargen");
 	strcpy(LcdLogoName, "1541ii");
 	ROMNameCMDHD[0] = 0;
+	NTPServer[0] = 0;
 }
 
 #define ELSE_CHECK_DECIMAL_OPTION(Name) \
@@ -247,6 +249,14 @@ void Options::Process(char* buffer)
 		else if ((strcasecmp(pOption, "CMDHDRomName") == 0) || (strcasecmp(pOption, "ROMCMDHD") == 0))
 		{
 			strncpy(ROMNameCMDHD, pValue, 255);
+		}
+		else if (strcasecmp(pOption, "NTPServer") == 0)
+		{
+			strncpy(NTPServer, pValue, 63);
+		}
+		else if (strcasecmp(pOption, "UTCOffsetMinutes") == 0)
+		{
+			UTCOffsetMinutes = (int)strtol(pValue, NULL, 0);
 		}
 		ELSE_CHECK_DECIMAL_OPTION(CMDHDDeviceID)
 		ELSE_CHECK_DECIMAL_OPTION(CMDHDCacheMB)

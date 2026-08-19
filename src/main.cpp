@@ -40,6 +40,7 @@ extern "C"
 #include "diskio.h"
 #include "emmc.h"
 #include "picmdhd.h"
+#include "ntpclient.h"
 #include "scsi.h"
 #include "screen.h"
 #include "filebrowser.h"
@@ -1643,7 +1644,18 @@ extern "C"
 #endif
 		ChangeToImageFolder();
 
+#if not defined(EXPERIMENTALZERO)
+		if (options.GetNTPServer()[0] != 0)
+		{
+			snprintf(tempBuffer, tempBufferSize, "Fetching time via NTP (%s)...", options.GetNTPServer());
+			screen.PrintText(false, 0, y_pos += 16, tempBuffer, COLOUR_WHITE, COLOUR_BLACK);
 
+			bool ntpOk = NtpClient_FetchAndSetTime(piCMDHD, options.GetNTPServer(), options.GetUTCOffsetMinutes(), 5000);
+
+			snprintf(tempBuffer, tempBufferSize, ntpOk ? "NTP time set OK" : "NTP time fetch failed - using default clock");
+			screen.PrintText(false, 0, y_pos += 16, tempBuffer, ntpOk ? COLOUR_WHITE : COLOUR_RED, COLOUR_BLACK);
+		}
+#endif
 
 		IEC_Bus::Initialise();
 		if (screenLCD)

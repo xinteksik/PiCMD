@@ -59,6 +59,11 @@ public:
 	inline unsigned int GetCMDHDLcdLamps() const { return CMDHDLcdLamps; }
 	inline unsigned int GetSupportUARTInput() const { return supportUARTInput; }
 
+	// Wired NTP time sync (feature/wifi-time-set, phase 1). Empty NTPServer
+	// means the feature is off, same convention as AutoMountImage.
+	inline const char* GetNTPServer() const { return NTPServer; }
+	inline int GetUTCOffsetMinutes() const { return UTCOffsetMinutes; }
+
 	inline unsigned int GraphIEC() const { return graphIEC; }
 	inline unsigned int QuickBoot() const { return quickBoot; }
 	inline unsigned int ShowOptions() const { return showOptions; }
@@ -166,6 +171,9 @@ private:
 	char autoMountImageName[256];
 	char ROMFontName[256];
 	char ROMNameCMDHD[256];
+
+	char NTPServer[64];
+	int UTCOffsetMinutes;
 
 
 };

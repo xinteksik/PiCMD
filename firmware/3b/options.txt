@@ -132,6 +132,21 @@ GraphIEC = 1
 //ShowOptions = 1
 
 // ---------------------------------------------------------------------------
+// Network time (NTP)
+// ---------------------------------------------------------------------------
+
+// Wired only for now (feature/wifi-time-set, phase 1 - WiFi is a separate,
+// much bigger effort for later). Needs a cable to a network with a DHCP
+// server. Set to a plain IPv4 address (no DNS resolver here) to fetch the
+// time once at boot and set the CMD HD's clock. Leave empty/unset (the
+// default) to leave the clock free-running from its 2026-01-01 default, as
+// before.
+//NTPServer = 162.159.200.1
+
+// Minutes added to the UTC time from the server, e.g. 60 for UTC+1.
+//UTCOffsetMinutes = 0
+
+// ---------------------------------------------------------------------------
 // Browser and misc
 // ---------------------------------------------------------------------------
 

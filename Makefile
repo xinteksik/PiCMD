@@ -13,7 +13,7 @@ OBJS = \
 	rpi/exception.o rpi/interrupt.o rpi/rpi-interrupts.o rpi/cache.o \
 	rpi/rpi-aux.o rpi/rpi-i2c.o rpi/rpi-gpio.o rpi/rpi-mailbox.o \
 	rpi/rpi-mailbox-interface.o rpi/performance.o rpi/spinlock.o rpi/timer.o \
-	rpi/emmc.o rpi/diskio.o \
+	rpi/emmc.o rpi/diskio.o rpi/ntpclient.o \
 	fatfs/ff.o \
 	emulation/picmdhd.o emulation/m65c02.o emulation/m6522.o emulation/scsi.o \
 	emulation/i8255a.o emulation/rtc72421.o emulation/iec_bus.o \
